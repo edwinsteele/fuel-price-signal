@@ -351,6 +351,12 @@ make help       # list all targets, including the individual steps
 
 GitHub Actions commits one snapshot CSV per day to `data/snapshots/`. To enable it, add `FUELAPI_API_KEY` and `FUELAPI_API_SECRET` as repository secrets under **Settings → Secrets and variables → Actions**.
 
+### Publishing credentials
+
+`Daily E10 snapshot` and `Daily AIP TGP fetch` use the normal Actions token by default. To switch their `main` runs to a dedicated GitHub App, install the app on this repository with Contents read and write, add its private key as the `FUEL_DATA_PUBLISHER_PRIVATE_KEY` Actions secret, then set the `FUEL_DATA_PUBLISHER_CLIENT_ID` Actions variable. The jobs obtain their app tokens after collecting the data and use them to publish their commits.
+
+If a GitHub ruleset requires checks for Dependabot merges, grant the publishing app the data-push exemption and verify a new commit from each data workflow under the active ruleset before enabling automatic Dependabot merges.
+
 ### Snapshot retirement
 
 `data/snapshots/` is a bridge until NSW's bulk historical CSVs cover the same period — see AGENTS.md § Data strategy for why. This is a manual, human-run check (not scheduled): run it whenever you notice a new bulk CSV has been published that might overlap committed snapshot months.
