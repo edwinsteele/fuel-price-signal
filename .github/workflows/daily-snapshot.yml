@@ -15,6 +15,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@v8.1.0
         with:
@@ -26,8 +28,20 @@ jobs:
           FUELAPI_API_SECRET: ${{ secrets.FUELAPI_API_SECRET }}
         run: uv run python -m fuel_signal.live
 
+      - name: Get fuel publisher token
+        if: github.ref == 'refs/heads/main' && vars.FUEL_DATA_PUBLISHER_CLIENT_ID != ''
+        id: publisher-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.FUEL_DATA_PUBLISHER_CLIENT_ID }}
+          private-key: ${{ secrets.FUEL_DATA_PUBLISHER_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Commit snapshot
+        env:
+          GH_TOKEN: ${{ steps.publisher-token.outputs.token || github.token }}
         run: |
+          gh auth setup-git --hostname github.com
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/snapshots/
