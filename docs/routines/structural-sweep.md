@@ -26,9 +26,10 @@ If it prints `true`, run
 `git fetch --shallow-since=<observation date minus 120 days, YYYY-MM-DD> origin main`
 in this checkout. Check every SHA in `git rev-parse --git-path shallow` with
 `git log -1 --format=%cI <sha>`. Each committer date must be earlier than
-`date -v-90d +%F`. If a boundary is still inside the window, deepen this
-checkout's history and repeat the check. Stop the sample if any boundary
-remains inside the window: its 90-day counts would be incomplete.
+`date -v-90d +%F`. If any boundary is still inside the window, stop this
+sample there and record incomplete history as the reason. A later sample may
+start only after the checkout has sufficient history and repeats this check
+before any count; do not resume a stopped sample's collection.
 
 | Measure | Command | Timeout |
 | --- | --- | --- |
