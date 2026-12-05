@@ -1,3 +1,10 @@
+---
+name: MIGRATION
+description: The 53 former bd remember entries were moved to technical memories or conventions, or deleted during the Beads-to-GitHub cutover.
+metadata:
+  type: reference
+---
+
 # `bd remember` → repo, the accounting
 
 The Beads → GitHub cutover's phase 5 (issue
