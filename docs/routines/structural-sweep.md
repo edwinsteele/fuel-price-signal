@@ -26,8 +26,10 @@ If it prints `true`, run
 `git fetch --shallow-since=<observation date minus 120 days, YYYY-MM-DD> origin main`
 in this checkout. Check every SHA in `git rev-parse --git-path shallow` with
 `git log -1 --format=%cI <sha>`. Each committer date must be earlier than
-`date -v-90d +%F`. If any boundary is still inside the window, stop this
-sample there and record incomplete history as the reason. A later sample may
+`TZ=Australia/Sydney date -v-90d +%F` on macOS (or
+`TZ=Australia/Sydney date -d '90 days ago' +%F` on GNU/Linux). If any boundary
+is still inside the window, stop this sample there and record incomplete
+history as the reason. A later sample may
 start only after the checkout has sufficient history and repeats this check
 before any count; do not resume a stopped sample's collection.
 
@@ -54,6 +56,6 @@ required history check or source-root check fails, stop with zero proposals.
 The gate reads the repo, source root and tracker from
 [`structural-sweep.toml`](structural-sweep.toml). An open direct child of
 [Fuel Price Signal structural sweep backlog #466](https://github.com/edwinsteele/fuel-price-signal/issues/466)
-defers a future scheduled measurement. This pilot files no child under #466;
-its pinned sample belongs in the #464 preparation PR. A later writer or
-schedule activation requires its own rollout.
+defers a future scheduled measurement. The propose-only pilot files no child
+under #466; keep its evidence outside this backlog. A later writer or schedule
+activation requires its own rollout.
