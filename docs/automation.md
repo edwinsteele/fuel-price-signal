@@ -2,11 +2,10 @@
 
 > **Status: the Cloud Routine is enabled and confirmed working.** Phase 7 of [#398](https://github.com/edwinsteele/fuel-price-signal/issues/398) is done. The `fps-sk0` blocker (`bd dolt push` couldn't authenticate, [#384](https://github.com/edwinsteele/fuel-price-signal/issues/384), closed as moot) is gone with `bd` deleted; a first live fire after re-enabling (2026-09-08) hit a *different* blocker — the Routine's environment token serves only a pinned set of PR-review GraphQL operations and 403s on everything else — fixed by rewriting CLAUDE.md's pickup rules to use REST throughout. A second live fire the same day confirmed the rewrite end to end: claimed an issue, opened a PR via REST, checked for reviews, and merged clean. The mechanics below describe the intended flow but the worker-Routine specifics live in [docs/routines/worker.md § Rules](routines/worker.md#rules), which is current.
 
-This document describes the scheduled Claude Code Routine's `chore` and `polish` queue and the
-label-based workflow it uses. Agents running the ticket-to-PR workflow, including unattended
-dev-orchestrator runs, follow the [standing merge policy](../AGENTS.md#agent-workflow-conventions)
-for every issue label. The labels below describe routing and eligibility for
-`auto-merge.yml`.
+The scheduled Claude Code Routine handles the `chore` and `polish` queue. It
+uses the same [standing merge policy](../AGENTS.md#agent-workflow-conventions)
+as interactive agents and dev-orchestrator. The
+[Dependabot workflow](../.github/workflows/auto-merge.yml) handles dependency updates.
 
 Issues referenced below are GitHub Issues, worked through `gh` — see [AGENTS.md § Issue tracking](../AGENTS.md#issue-tracking).
 
@@ -20,11 +19,10 @@ Not every file under `docs/routines/` has a scheduler entry, though — `docs/ro
 
 | Label | Who files | Who works it | Merge path |
 |-------|-----------|--------------|------------|
-| `chore` | Owner or worker (via spawn_task redirect) | Worker routine | Auto-merged once CI green + `auto-merge-ok` applied (see below) |
-| `polish` | Owner or worker | Worker routine | Owner review required |
-| `design` | Owner | Owner (interactive) | Normal PR review |
+| `chore` | Owner or worker (via spawn_task redirect) | Worker routine | Standing merge policy |
+| `polish` | Owner or worker | Worker routine | Standing merge policy |
+| `design` | Owner | Owner (interactive) | Standing merge policy |
 | `claude-authored` | Applied by worker automatically | — | Identifies worker-opened PRs |
-| `auto-merge-ok` | Applied by worker to `chore` PRs on open | — | Triggers `.github/workflows/auto-merge.yml` |
 
 `experiment` doesn't fit the table above — it has no PR path (the runner it triggers never opens
 a PR). It marks a candidate-feature issue for the separate local launch routine (fps-3jj.5,
@@ -38,34 +36,17 @@ a cloud container with no data.
 Issue filed (chore/polish)
         │
         ▼
-Worker picks up (next scheduled run, no open claude-authored PRs)
+Worker resumes an open PR or picks up the next issue
         │
-        ├─ Implements minimal change
-        ├─ Runs ruff + pytest locally
-        └─ Opens PR ready-for-review (claude-authored + chore|polish;
-           chore PRs also get auto-merge-ok); 3–5 bullet plan in the PR body
-                │
-                ▼
-        CI runs (lint, test, signal-regression)
-                │
-          ┌─────┴──────┐
-        fail           pass
-          │               │
-        Worker    ┌───────┴────────┐
-        fixes &  chore            polish
-        pushes     │                │
-             auto-merge.yml    Owner reviews
-             sweep merges           │
-             once PR age  ┌─────────┴──────────┐
-             ≥900s   Comments left         No comments
-                           │                    │
-                   Worker addresses        Owner merges
-                   on next scheduled run
-                           │
-                   [worker] Done / Needs owner input
-                   reply per thread + push
-                           │
-                   Owner resolves threads + merges
+        ▼
+Worker opens or updates the PR and requests review
+        │
+        ▼
+Independent local and Claude reviews pass on the current head,
+checks pass, and no human review thread remains open
+        │
+        ▼
+Worker squash-merges the reviewed head and verifies the issue closed
 ```
 
 For `polish` issues that turn out to need design work:
@@ -86,13 +67,11 @@ The worker reads all actionable threads together, makes the changes in one pass,
 - `[worker] Done — <one sentence>` for addressed threads
 - `[worker] Needs owner input — <question>` for anything ambiguous or requiring a design decision
 
-You resolve the threads and merge when satisfied. The `[worker]` prefix is how the worker avoids re-processing threads it has already replied to.
+The worker checks the current head against the standing policy before merging. Human review findings go to the owner. The `[worker]` prefix lets the worker recognize threads it already answered.
 
 ## WIP cap
 
-The worker keeps at most **one** open `claude-authored` PR at a time. Before picking up issues, it checks `gh pr list --label claude-authored --state open`. If any open PR exists, it exits without doing anything (one PR at a time, ready-for-review — no draft/batch flow).
-
-This means: review (or merge) the open PR before the worker will pick up anything new.
+The worker keeps at most **one** open `claude-authored` PR at a time. Before picking up issues, it checks `gh pr list --label claude-authored --state open`. If a PR is open, the worker resumes its review and merge checks before starting another issue.
 
 ## Pausing the worker
 

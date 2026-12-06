@@ -55,11 +55,8 @@ was requested explicitly (2026-09-10, PR #411 aftermath) after a review where Co
 clean pass wasn't surfaced to the user at all.
 
 **Measured latency: 254s** (PR #408, `@codex` at 21:47:34Z → review posted at 21:51:48Z).
-That matters because `.github/workflows/auto-merge.yml` merges a green worker `chore` PR
-at `MIN_AGE_SECONDS=900`, and a reviewer slower than that would land its findings on an
-already-merged, already-deleted branch — the PR #201 failure the window exists to prevent.
-At 254s there is 3.5x margin and **no change to `MIN_AGE_SECONDS` is needed**. Caveat: one
-sample, on a docs-only diff. Re-measure before trusting it for a large code diff.
+That was one docs-only sample. Judge an older review by its head SHA or its
+timestamp relative to the latest push.
 
 **Its rules live in [AGENTS.md](../../AGENTS.md) § Code review** (the **Review rules, for
 `@codex review`** paragraph). That file is capped at 32 KiB (see the budget note in its

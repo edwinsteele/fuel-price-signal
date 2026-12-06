@@ -377,7 +377,6 @@ Work items live in **GitHub Issues**, driven from the `gh` CLI. The live backlog
 | `design` | Cycle detection, signal logic, ML work, architecture decisions | Owner only — never automated |
 | `claude-authored` | PR was opened by the automated worker | Identifies worker-opened PRs |
 | `experiment` | One candidate feature, run unattended by the local nightly runner | Local runner (`gh issue list --label experiment`) — never the remote worker |
-| `auto-merge-ok` | Safe to auto-merge once CI passes | Applied by worker to `chore` PRs |
 
 Two more labels carry run state rather than routing: `blocked` (a fault a human must clear —
 also the way to park an issue so no routine touches it) and `retried` (this claim has spent its

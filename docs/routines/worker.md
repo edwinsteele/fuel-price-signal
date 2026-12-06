@@ -142,8 +142,10 @@ syntax, expanded from the checkout's git remote — write it literally.
    - the **PR review/CI snapshot** helper's `mergeable_state` is `dirty`, **or**
    - `reviews[] | select(.body | length > 20)` is non-empty **and** `comments[] | select(.body | startswith("[worker]"))` is empty (reviews exist but worker hasn't replied yet).
 
-   If any PR qualifies, perform maintenance (see **PR maintenance** below), then exit.
-3. Check for open `claude-authored` PRs (any). If any exist, **exit immediately** — one at a time.
+   If any PR qualifies, perform maintenance (see **PR maintenance** below).
+3. If a `claude-authored` PR is open, resume its review and merge checks before claiming
+   another issue. Use the same gates as for a newly opened PR. End the pass if the PR
+   remains open.
 4. **Recover stale claims.** A prior run can crash between claiming an issue (rule 6) and
    opening its PR (rule 3 of "For each PR"), leaving it assigned forever and invisible to the
    claim query. This rule runs sequentially, before any new claim is made in *this* run, so
@@ -182,9 +184,7 @@ syntax, expanded from the checkout's git remote — write it literally.
 2. Run `uv run ruff check . && uv run pytest -q` locally before pushing. Fix any failures.
 3. Open PR titled `fix: <issue title> (#<N>)` for a `chore` issue, `feat: <issue title> (#<N>)`
    for a `polish` issue — targeting `main` (`--base main`) with labels `claude-authored` + the
-   issue's original label. For a `chore` issue, also add `auto-merge-ok` — this is what makes
-   the auto-merge workflow (see below) actually fire; without it the PR sits green forever
-   waiting for a manual merge (`fps-hg7`). PR body must include a 3–5 bullet plan (what changed,
+   issue's original label. PR body must include a 3–5 bullet plan (what changed,
    what didn't, what test was added) **and a `Closes #<N>` line** — that line is what closes the
    issue when the PR merges.
 4. After opening the PR, do other useful sequenced work (write a memory to `docs/memory/`, file
@@ -201,9 +201,16 @@ syntax, expanded from the checkout's git remote — write it literally.
    signal after the wait, it hasn't reached the request yet — wait, don't repost. Implement comments, run `uv run ruff check . && uv run pytest -q`, push. Repeat until
    no actionable comments remain.
 
-Note: this run does not wait for the merge — that is gated by the separate `auto-merge.yml`
-workflow (≥900s age + green checks). Nothing is left over for a later run to finish: the
-`Closes #<N>` line closes the issue when the merge lands.
+5. Follow the [standing merge policy](../../AGENTS.md#agent-workflow-conventions) for both
+   labels. Get an independent local review and request external Claude review with
+   `@claude review` for the current head. Recheck both reviews after a push. When both are
+   clean, checks pass, and no human review thread is open, squash-merge using
+   `gh api --method PUT 'repos/{owner}/{repo}/pulls/<N>/merge' -f merge_method=squash -f sha=<reviewed-sha>`.
+   Verify the merge response and that the issue closed. If the run ends while
+   checks or reviews are pending, resume on the next pass. If the Routine cannot obtain a
+   required verdict or its token cannot perform the reviewed merge, record the specific
+   blocker on the PR for a runner that can complete it. Keep the PR open for human
+   findings or exhausted fix rounds.
 
 **PR maintenance:**
 When pickup rule 2 triggers, for each qualifying PR:
