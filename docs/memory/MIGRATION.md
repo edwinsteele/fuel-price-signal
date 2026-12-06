@@ -1,3 +1,10 @@
+---
+name: MIGRATION
+description: Record of where each of the 53 bd remember entries went in the 2026-09-08 migration.
+metadata:
+  type: reference
+---
+
 # `bd remember` → repo, the accounting
 
 The Beads → GitHub cutover's phase 5 (issue

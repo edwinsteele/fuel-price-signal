@@ -1,13 +1,12 @@
 # fuel-price-signal — agent context
 
-A Python CLI that outputs a one-line buy/don't-buy signal for E10 fuel at preferred stations near postcode 2777 (Springwood/Blue Mountains corridor).
+A Python CLI that gives E10 buying advice for preferred stations near postcode 2777 (Springwood/Blue Mountains corridor).
 
 ## Output format
 
-```
-BUY  | Day 41/46 of cycle | E10 @ Caltex Springwood: 161.9c | Trough est. ~5 days
-WAIT | Day 12/46 of cycle | E10 @ Caltex Springwood: 179.2c | Trough est. ~34 days
-```
+[`render_text`](fuel_signal/signal.py) prints a multi-line report with network price
+and cycle context, a recommendation headline and reason when a priced station is
+reachable, and tables for on-route and off-route stations when available.
 
 See [docs/STATUS.md](docs/STATUS.md) for current build status and pending phases.
 See [docs/ML_SIGNAL.md](docs/ML_SIGNAL.md) for ML model design decisions and results.
@@ -35,11 +34,12 @@ fuel_signal/
 ├── history.py         # Download + clean bulk CSVs; dynamic resource discovery
 ├── snapshot_retire.py # Report/delete committed snapshots now covered by bulk CSVs
 ├── db.py              # SQLite schema + read/write helpers
+├── dates.py           # YYYYMMDD integers, ISO date strings and date objects
 ├── fill.py            # Forward-fill daily price gaps → daily_prices table
 ├── live.py            # FuelCheck API snapshot → append to DB
 ├── series.py          # Series resolution (station/lga/brand/sydney) used by compare + inspect
 ├── cycle.py           # Cycle detection + current phase calculation
-├── signal.py          # Combine phase + live price → one-line output
+├── signal.py          # Compute the fuel signal and render the CLI report
 ├── compare.py         # Compare two price series (station vs station, station vs LGA mean, etc.)
 ├── inspect.py         # Flask workbench: interactive chart + cycle state (dev server); also /api/v1
 ├── api_v1.py          # /api/v1 wire-format serializers — see docs/api-contract.md
@@ -218,7 +218,9 @@ Address normalization needs care — the CSV addresses include state and postcod
 
 - Cycle detection: `scipy.signal.find_peaks(distance=7, prominence=1.0)` on smoothed daily E10 price series
 - Use peaks (not troughs) to define cycles; mean inter-peak distance = cycle length
-- BUY when in last ~25% of cycle (approaching trough) — adjust from 66% used in ff-aws-backend
+- The cycle-position rule votes BUY above 66% of the cycle (`signal._PCT_BUY`).
+  `signal._fill_advice` uses the model for the headline buy/wait call when scores
+  are available, and the combined rules otherwise.
 - Supporting signals: gradient flatline detection, price relative to last cycle min/max
 - Cycle detection runs on Sydney-wide E10 average (more data = stronger signal)
 - Preferred station prices used for the actual buy price display
