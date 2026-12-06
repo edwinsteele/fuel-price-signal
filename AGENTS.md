@@ -295,8 +295,11 @@ These bind whichever agent is acting in this repo, not just Claude. The full set
 - **Wait for the review proactively.** After opening a PR, request and wait for the review
   yourself and report each reviewer's status, clean passes included — see § Code review below
   and [docs/CONVENTIONS.md § PR feedback loop](docs/CONVENTIONS.md#pr-feedback-loop).
-- **Merging is the owner's call** in interactive work. Only the worker's `chore` PRs merge
-  unattended (`auto-merge-ok` + green CI, via `auto-merge.yml`).
+- **Follow the standing merge policy** in interactive and unattended runs. Squash-merge the
+  reviewed head when the independent local reviewer and external Claude reviewer are clean on
+  that head, no human review thread is open, and checks pass. Honor an explicit request to
+  stop at an open PR. Hand over for human findings, exhausted fix rounds, or an unavailable
+  required external verdict. The issue's routing label does not govern merge authority.
 - **Docs go straight to `main` — no PR.** Markdown-only changes (`AGENTS.md`, `CLAUDE.md`,
   anything under `docs/`), `docs/memory/**` and `experiments/**` commit **and push** straight to
   `main`. `.github/workflows/**` is **not** covered: CI changes go through a PR. If a change

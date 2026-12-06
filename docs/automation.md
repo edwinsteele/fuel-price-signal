@@ -2,7 +2,11 @@
 
 > **Status: the Cloud Routine is enabled and confirmed working.** Phase 7 of [#398](https://github.com/edwinsteele/fuel-price-signal/issues/398) is done. The `fps-sk0` blocker (`bd dolt push` couldn't authenticate, [#384](https://github.com/edwinsteele/fuel-price-signal/issues/384), closed as moot) is gone with `bd` deleted; a first live fire after re-enabling (2026-09-08) hit a *different* blocker — the Routine's environment token serves only a pinned set of PR-review GraphQL operations and 403s on everything else — fixed by rewriting CLAUDE.md's pickup rules to use REST throughout. A second live fire the same day confirmed the rewrite end to end: claimed an issue, opened a PR via REST, checked for reviews, and merged clean. The mechanics below describe the intended flow but the worker-Routine specifics live in [docs/routines/worker.md § Rules](routines/worker.md#rules), which is current.
 
-This document describes how `chore` and `polish` issues flow from filing to merged PR with minimal owner involvement, while `design` issues stay manual.
+This document describes the scheduled Claude Code Routine's `chore` and `polish` queue and the
+label-based workflow it uses. Agents running the ticket-to-PR workflow, including unattended
+dev-orchestrator runs, follow the [standing merge policy](../AGENTS.md#agent-workflow-conventions)
+for every issue label. The labels below describe routing and eligibility for
+`auto-merge.yml`.
 
 Issues referenced below are GitHub Issues, worked through `gh` — see [AGENTS.md § Issue tracking](../AGENTS.md#issue-tracking).
 
