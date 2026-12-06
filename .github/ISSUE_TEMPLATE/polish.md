@@ -1,6 +1,6 @@
 ---
 name: Polish
-about: Small contained features, test additions, minor refactors — requires owner review before merge
+about: Small contained features, test additions, and minor refactors
 title: ""
 labels: polish
 assignees: ""

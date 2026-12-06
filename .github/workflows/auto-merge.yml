@@ -1,13 +1,9 @@
-name: Auto-merge eligible PRs
+name: Auto-merge Dependabot PRs
 
-# Auto-merges two independent PR sets, both gated by the same min-age +
-# all-checks-green rules below: worker-authored chore PRs (labeled
-# claude-authored + chore + auto-merge-ok) and Dependabot PRs (labeled
-# dependencies). See fps-cku — Dependabot PRs never carry the worker's three
-# labels, so without this second set they sit open forever no matter how
-# green or old, including security patches (PR #277 sat green for a month).
+# Agent-authored PRs follow the standing merge policy in AGENTS.md.
+# This workflow handles Dependabot dependency updates.
 #
-# Fires when auto-merge-ok is applied, when CI finishes, and on a schedule.
+# Fires when a label is applied, when CI finishes, and on a schedule.
 # The schedule is needed because the min-age gate below typically rejects the
 # label-time and CI-completion invocations (both happen too early), so we need
 # a periodic sweep to re-evaluate once the review window has closed.
@@ -27,24 +23,12 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Merge eligible PRs
+      - name: Merge eligible Dependabot PRs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # Worker-authored chore PRs: must carry all three required labels.
-          # --limit above the default 30 so a backlog can't hide PRs from the sweep.
-          worker_prs=$(gh pr list \
-            --label "claude-authored" \
-            --label "chore" \
-            --label "auto-merge-ok" \
-            --state open \
-            --limit 100 \
-            --json number \
-            --jq '.[].number')
-
-          # Dependabot PRs: identified by author, not by the worker's labels.
-          dependabot_prs=$(gh pr list \
+          prs=$(gh pr list \
             --author "app/dependabot" \
             --label "dependencies" \
             --state open \
@@ -52,17 +36,12 @@ jobs:
             --json number \
             --jq '.[].number')
 
-          prs=$(printf '%s\n%s\n' "$worker_prs" "$dependabot_prs" | awk 'NF' | sort -un)
-
           if [ -z "$prs" ]; then
             echo "No eligible PRs found."
             exit 0
           fi
 
-          # Minimum PR age before auto-merge fires. Gives external reviewers
-          # (Sourcery, CodeRabbit) time to post comments and the worker time to
-          # address them — otherwise the merge races the review loop and any
-          # follow-up fixes end up stranded on the deleted branch (see PR #201).
+          # Leave a review window before auto-merging a dependency update.
           MIN_AGE_SECONDS=900
 
           for pr in $prs; do

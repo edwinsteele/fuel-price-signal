@@ -1,6 +1,6 @@
 ---
 name: auto-merge-workflow-does-not-fire-closes-keyword
-description: A PR merged by auto-merge.yml (GITHUB_TOKEN, github-actions[bot]) does NOT auto-close its Closes #N issue. Human/API merges do. This silently breaks worker rule 1 for exactly the chore PRs the worker creates. A registered closingIssuesReferences link is not closure — read the issue's state.
+description: A PR merged by auto-merge.yml (GITHUB_TOKEN, github-actions[bot]) does NOT auto-close its Closes #N issue. Human/API merges do. This affected the former worker chore merge path. A registered closingIssuesReferences link is not closure — read the issue's state.
 metadata:
   type: reference
 ---
@@ -38,21 +38,10 @@ gh api repos/{owner}/{repo}/issues/<N> --jq '{state, state_reason}'
 
 and `gh issue close <N>` if it's still open.
 
-**Why this is load-bearing, not trivia.** The two facts compose badly:
+This affected the former worker `chore` path, which used `auto-merge.yml`.
+Agent-authored PRs now use the standing merge policy and verify issue closure
+after merging. The workflow remains relevant for dependency updates merged with
+`GITHUB_TOKEN`.
 
-- A `chore` PR from the worker gets the `auto-merge-ok` label specifically so `auto-merge.yml`
-  merges it — so **the bot path is the normal path for worker PRs**, not an edge case.
-- Worker pickup **rule 1 says "There is nothing to close out. A merged PR whose body carries
-  `Closes #<N>` closes its issue by itself, so a run no longer starts by reconciling merged PRs
-  against the tracker."** That premise is false on exactly the PRs the worker produces.
-
-So every auto-merged worker `chore` issue can be left open indefinitely, and rule 1 explicitly
-removed the reconciliation pass that used to catch it. The issue also stays *assigned*, which
-means the stale-claim recovery in rule 4 will not touch it either (it has a merged PR, so it
-never looks orphaned).
-
-Note this is the mirror image of [[github-closes-keyword-substring-match]]: that one is the
-parser firing when you did not want it to, this one is the merge path not firing it when you did.
-Both mean **the post-merge issue-state check is not optional** — the interactive
-post-merge checklist's step 1 (`docs/CONVENTIONS.md` § Interactive sessions) (`gh issue view <N> --json state`, close by hand if still open) is the
-only thing standing between this and a silently-drifting tracker.
+See also [[github-closes-keyword-substring-match]] for the converse problem of
+closing an unintended issue.

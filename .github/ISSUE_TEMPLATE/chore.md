@@ -1,6 +1,6 @@
 ---
 name: Chore
-about: Formatting, dead code, doc fixes, dependency bumps, trivial cleanup — auto-merges on green CI
+about: Formatting, dead code, doc fixes, dependency bumps, and trivial cleanup
 title: ""
 labels: chore
 assignees: ""
