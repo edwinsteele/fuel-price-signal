@@ -134,8 +134,7 @@ syntax, expanded from the checkout's git remote — write it literally.
    confirms `gh` is usable here. If *that* fails, fail hard and say so; do not proceed as
    though there were no work. See
    [docs/memory/gh-auth-status-false-negative-restricted-token.md](../memory/gh-auth-status-false-negative-restricted-token.md).
-1. **There is nothing to close out.** A merged PR whose body carries `Closes #<N>` closes its
-   issue by itself, so a run no longer starts by reconciling merged PRs against the tracker.
+1. Verify linked issue closure when completing a merge (step 5 under **For each PR**).
 2. Check for open `claude-authored` PRs that need maintenance. Get all open PR numbers with the
    **list open PRs by label** helper (`<label>` = `claude-authored`), then `jq -r '.[].number'`.
    For each number N, a PR qualifies if either:
@@ -143,9 +142,9 @@ syntax, expanded from the checkout's git remote — write it literally.
    - `reviews[] | select(.body | length > 20)` is non-empty **and** `comments[] | select(.body | startswith("[worker]"))` is empty (reviews exist but worker hasn't replied yet).
 
    If any PR qualifies, perform maintenance (see **PR maintenance** below).
-3. If a `claude-authored` PR is open, resume its review and merge checks before claiming
-   another issue. Use the same gates as for a newly opened PR. End the pass if the PR
-   remains open.
+3. After any maintenance, resume review and merge checks on the current head of an open
+   `claude-authored` PR using steps 4–5 under **For each PR**. Reuse any review requests
+   already made for that head. End the pass if the PR remains open.
 4. **Recover stale claims.** A prior run can crash between claiming an issue (rule 6) and
    opening its PR (rule 3 of "For each PR"), leaving it assigned forever and invisible to the
    claim query. This rule runs sequentially, before any new claim is made in *this* run, so
@@ -205,8 +204,9 @@ syntax, expanded from the checkout's git remote — write it literally.
    labels. Get an independent local review and request external Claude review with
    `@claude review` for the current head. Recheck both reviews after a push. When both are
    clean, checks pass, and no human review thread is open, squash-merge using
-   `gh api --method PUT 'repos/{owner}/{repo}/pulls/<N>/merge' -f merge_method=squash -f sha=<reviewed-sha>`.
-   Verify the merge response and that the issue closed. If the run ends while
+   `gh api --method PUT 'repos/{owner}/{repo}/pulls/<N>/merge' -f merge_method=squash -f 'sha=<reviewed-sha>'`.
+   Verify the merge response and the linked issue's state. If the issue remains open,
+   close it after confirming the merged PR resolves it. If the run ends while
    checks or reviews are pending, resume on the next pass. If the Routine cannot obtain a
    required verdict or its token cannot perform the reviewed merge, record the specific
    blocker on the PR for a runner that can complete it. Keep the PR open for human
