@@ -137,7 +137,13 @@ syntax, expanded from the checkout's git remote — write it literally.
 1. Verify linked issue closure when completing a merge (step 5 under **For each PR**).
 2. Check for open `claude-authored` PRs that need maintenance. Get all open PR numbers with the
    **list open PRs by label** helper (`<label>` = `claude-authored`), then `jq -r '.[].number'`.
-   For each number N, a PR qualifies if either:
+   Before maintaining or merging a PR, read its pull request object. Require its
+   `.user.login` to match the worker login from `gh api user`, its `.head.repo.full_name`
+   to match this repo, and its `.head.ref` to be a `worker/<issue>-<slug>` branch for the
+   linked issue. A manually labelled PR outside this scope pauses pickup without
+   authorizing work on that PR. If one is open, end the pass.
+
+   For each worker-owned PR, perform maintenance if either:
    - the **PR review/CI snapshot** helper's `mergeable_state` is `dirty`, **or**
    - `reviews[] | select(.body | length > 20)` is non-empty **and** `comments[] | select(.body | startswith("[worker]"))` is empty (reviews exist but worker hasn't replied yet).
 
@@ -202,7 +208,8 @@ syntax, expanded from the checkout's git remote — write it literally.
 
 5. Follow the [standing merge policy](../../AGENTS.md#agent-workflow-conventions) for both
    labels. Get an independent local review and request external Claude review with
-   `@claude review` for the current head. Recheck both reviews after a push. When both are
+   `@claude review` for the current head and read the verdict in the PR conversation
+   via the snapshot helper. Recheck both reviews after a push. When both are
    clean, checks pass, and no human review thread is open, squash-merge using
    `gh api --method PUT 'repos/{owner}/{repo}/pulls/<N>/merge' -f merge_method=squash -f 'sha=<reviewed-sha>'`.
    Verify the merge response and the linked issue's state. If the issue remains open,
