@@ -8,3 +8,4 @@ One row per fix round. Written by ticket-to-pr; see that skill for what the cate
 | 2026-10-11 | #436 | round 1 | none | the ticket specified the retry policy exactly; the reviewer disagreed with the ticket, not with the implementation |
 | 2026-10-23 | #449 | round 1 | none | the ticket said to attach the handler "only if the logger has none"; reading that as any handler, and leaving out a lock, were mistakes in the code, not gaps the ticket left |
 | 2026-11-22 | #461 | — | none | clean first review, no fix rounds |
+| 2026-12-06 | #465 | — | none | clean first review, no fix rounds |
