@@ -912,20 +912,20 @@ def api_v1_client(conn, monkeypatch):
         yield client
 
 
-def test_api_v1_stations_returns_503_when_cache_missing(api_v1_client):
-    resp = api_v1_client.get("/api/v1/stations")
-    assert resp.status_code == 503
-    body = resp.get_json()
-    assert body == {
+@pytest.mark.parametrize("route", ["/api/v1/stations", "/api/v1/recommendation"])
+@pytest.mark.parametrize("cache_state", ["missing", "unsupported_schema"])
+def test_api_v1_get_returns_503_when_cache_unavailable(conn, api_v1_client, route, cache_state):
+    if cache_state == "unsupported_schema":
+        write_signal_cache(
+            conn, "2026-09-11", "2026-09-11T22:00:00+10:00", json.dumps({"version": 999})
+        )
+    response = api_v1_client.get(route)
+    assert response.status_code == 503
+    assert response.get_json() == {
         "error": "not_generated",
         "detail": "No precomputed signal. Runs nightly after the price load.",
         "last_generated_at": None,
     }
-
-
-def test_api_v1_recommendation_returns_503_when_cache_missing(api_v1_client):
-    resp = api_v1_client.get("/api/v1/recommendation")
-    assert resp.status_code == 503
 
 
 def test_api_v1_stations_returns_cached_payload(conn, api_v1_client):
@@ -997,15 +997,6 @@ def test_api_v1_stations_served_at_has_second_precision(api_v1_client, conn):
     resp = api_v1_client.get("/api/v1/stations")
     body = resp.get_json()
     assert body["served_at"] == "2026-09-12T07:01:55+10:00"
-
-
-def test_api_v1_stations_returns_503_not_500_on_an_undecodable_cache_row(conn, api_v1_client):
-    """A row from a since-changed SignalPayload schema — sourcery/Claude
-    reviews on #425: this must degrade to the documented 503, not a 500."""
-    write_signal_cache(conn, "2026-09-11", "2026-09-11T22:00:00+10:00", json.dumps({"version": 999}))
-    resp = api_v1_client.get("/api/v1/stations")
-    assert resp.status_code == 503
-    assert resp.get_json()["error"] == "not_generated"
 
 
 def test_api_v1_recommendation_status_ok_source_model(conn, api_v1_client):

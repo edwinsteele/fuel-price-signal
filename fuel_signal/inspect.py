@@ -1175,29 +1175,25 @@ def _create_app(
             "last_generated_at": None,
         }), 503
 
-    @app.route("/api/v1/stations")
-    def api_v1_stations():
+    def _cached_signal_response(build_response):
         cached = _load_signal_cache()
         if cached is None:
             return _not_generated_response()
         payload, gap_start, gap_end, generated_at = cached
         now_dt = _sydney_now()
-        return jsonify(_api_v1.build_stations_response(
+        today = now_dt.date()
+        return jsonify(build_response(
             payload, gap_start, gap_end, generated_at,
-            routing_day=now_dt.date(), served_at=now_dt.isoformat(timespec="seconds"), now=now_dt.date(),
+            routing_day=today, served_at=now_dt.isoformat(timespec="seconds"), now=today,
         ))
+
+    @app.route("/api/v1/stations")
+    def api_v1_stations():
+        return _cached_signal_response(_api_v1.build_stations_response)
 
     @app.route("/api/v1/recommendation")
     def api_v1_recommendation():
-        cached = _load_signal_cache()
-        if cached is None:
-            return _not_generated_response()
-        payload, gap_start, gap_end, generated_at = cached
-        now_dt = _sydney_now()
-        return jsonify(_api_v1.build_recommendation_response(
-            payload, gap_start, gap_end, generated_at,
-            routing_day=now_dt.date(), served_at=now_dt.isoformat(timespec="seconds"), now=now_dt.date(),
-        ))
+        return _cached_signal_response(_api_v1.build_recommendation_response)
 
     def _devices_bad_request():
         # The contract makes any 400 body diagnostic only; the app ignores it.
