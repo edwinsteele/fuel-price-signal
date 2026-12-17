@@ -18,7 +18,7 @@ deployment, the previous row remains until a successful
 
 The mitigation (added in review on PR #425, same day as the endpoints themselves):
 
-- `encode_cache_entry` stamps a `"version": _CACHE_FORMAT_VERSION` key (see the constant in `api_v1.py`; was `1` at creation, 2026-10-20).
+- `encode_cache_entry` stamps a `"version": _CACHE_FORMAT_VERSION` key (see the constant in `api_v1.py`; it was `1` when the endpoints were created).
 - `decode_cache_entry` currently accepts version `1` and `_CACHE_FORMAT_VERSION` (`2`).
   It raises `ValueError` for an unsupported version, and a missing or malformed field can
   still raise `KeyError` or `TypeError` in an accepted version.

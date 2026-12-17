@@ -192,8 +192,9 @@ syntax, expanded from the checkout's git remote — write it literally.
    issue's original label. PR body must include a 3–5 bullet plan (what changed,
    what didn't, what test was added) **and a `Closes #<N>` line** — that line is what closes the
    issue when the PR merges.
-4. After opening the PR, do other useful sequenced work (write a memory to `docs/memory/`, file
-   any follow-up issues with `gh issue create`). Once ≈270s of real elapsed time has passed, run
+4. After opening the PR, do other useful sequenced work (write a memory to `docs/memory/`, list
+   any follow-ups under `## Proposed issues` in the PR body; don't file them, the owner is asked first:
+   [CONVENTIONS § Filing and finding issues](../CONVENTIONS.md#filing-and-finding-issues)). Once ≈270s of real elapsed time has passed, run
    the **PR review/CI snapshot** helper to check for reviews — its inline-comments and reactions
    calls, not just `reviews[].body`, are what actually surface Codex's findings or clean pass; see
    [docs/memory/codex-pr-review-integration.md](../memory/codex-pr-review-integration.md). If

@@ -71,7 +71,7 @@ The worker checks the current head against the standing policy before merging. H
 
 ## WIP cap
 
-The worker keeps at most **one** open `claude-authored` PR at a time. Before picking up issues, it checks `gh pr list --label claude-authored --state open`. If a PR is open, the worker resumes its review and merge checks before starting another issue.
+The worker keeps at most **one** open `claude-authored` PR at a time. Before picking up issues, it lists open `claude-authored` PRs with the REST helper in [worker.md § Rules](routines/worker.md#rules), because the routine's token can't use `gh pr list`. If a PR is open, the worker resumes its review and merge checks before starting another issue.
 
 ## Pausing the worker
 

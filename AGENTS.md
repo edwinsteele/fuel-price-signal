@@ -37,6 +37,7 @@ fuel_signal/
 ├── dates.py           # YYYYMMDD integers, ISO date strings and date objects
 ├── fill.py            # Forward-fill daily price gaps → daily_prices table
 ├── live.py            # FuelCheck API snapshot → append to DB
+├── tgp.py             # Download the AIP Sydney terminal gate price series
 ├── series.py          # Series resolution (station/lga/brand/sydney) used by compare + inspect
 ├── cycle.py           # Cycle detection + current phase calculation
 ├── signal.py          # Compute the fuel signal and render the CLI report
