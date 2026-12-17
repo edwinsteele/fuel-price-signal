@@ -1,11 +1,11 @@
 ---
 name: codex-pr-review-integration
-description: "Codex findings live in INLINE review comments (pulls/N/comments), not review bodies — gh pr view shows an empty-looking review. Sourcery FAILURE can be blocking security findings, not just the rate limit."
+description: "Codex findings live in INLINE review comments (pulls/N/comments), not review bodies — gh pr view shows an empty-looking review."
 metadata:
   type: reference
 ---
 
-The ChatGPT Codex connector reviews PRs here. Enabled 2026-09-09; first live review was
+The ChatGPT Codex connector reviews the PRs Claude Code writes here ([AGENTS.md § Code review](../../AGENTS.md#code-review)). Enabled 2026-09-09; first live review was
 PR #408.
 
 **It needs a cloud environment for the repo before it will do anything.** Without one it
@@ -46,11 +46,10 @@ either, which is the tell for that separate failure mode). This was the state of
 integration in its first three days (2026-09-09 to 2026-09-11); see CURRENT at the top of this
 file for the current behaviour.
 
-**Standard practice: announce Codex's status the same way you already announce
-Sourcery's.** When you see Codex has posted (a review with findings, or the "Codex
+**Standard practice: announce Codex's status.** When you see Codex has posted (a review with findings, or the "Codex
 Review: Didn't find any major issues" comment), say so in your own PR-status narration —
 "Codex has started a review" / "Codex hasn't found any issues" / "Codex found N issues,
-addressing them" — exactly the same register as "checking for Sourcery's review". This
+addressing them". This
 was requested explicitly (2026-09-10, PR #411 aftermath) after a review where Codex's
 clean pass wasn't surfaced to the user at all.
 
@@ -135,34 +134,6 @@ parenthetical was dismissed as pedantry and the two collapsed into one date, whi
 it then re-reported a round later as a reproducibility bug. If you are about to
 drop part of a finding, work out what it was for first.
 
-## Sourcery fails the check in two different ways — do not conflate them
-
-A `Sourcery review` check reading FAILURE is **not** necessarily the rate limit.
-It also posts **blocking security findings** (opengrep rules) as inline comments,
-and those turn the check red. Read `output.title` / `output.summary` before
-attributing it:
-
-```bash
-gh api repos/{owner}/{repo}/commits/<sha>/check-runs \
-  --jq '.check_runs[] | select(.name|test("Sourcery")) | {conclusion, title: .output.title}'
-```
-
-On #410 that distinction was missed twice in a row, reporting a red blocking check
-as a harmless rate limit. The rate limit arrives as a `COMMENTED` **review**;
-security findings arrive as a **failed check** plus inline comments.
-
-Known live rule: `python.sqlalchemy.security.sqlalchemy-execute-raw-query` fires on
-any SQL built by concatenation, even when every concatenated piece is a hard-coded
-constant and the values are bound. Prefer a single constant query with a bind
-parameter that is always present (e.g. an integer floor of `0` for "unbounded")
-over a conditionally-appended clause — it satisfies the rule honestly rather than
-by suppression, and removes the shape that invites a later edit to interpolate.
-
-**Sourcery's budget is 250,000 diff characters per 7 days**, shared with the owner's own
-manual reviews, and it refuses with a `COMMENTED` review saying so. Same handling as a
-CodeRabbit rate-limit: skip and move on, do not reschedule. Related:
-[[gh-issue-list-consistency]].
-
 ## A third clean-pass channel: a bare 👍 reaction, no comment or review at all
 
 PR #412 (worker run, 2026-09-10, owner confirmed this was an **"Exhaustive review"**
@@ -199,10 +170,5 @@ sample; re-measure before trusting either figure generally, and note whether
 **Second confirmation, PR #414 (2026-09-11):** the silent-`+1`-reaction clean pass is not
 a one-off. Single-commit `polish` PR, no fixup push: commit `7a602c6` authored
 20:05:57Z → `chatgpt-codex-connector[bot]` `+1` reaction on the PR body at 20:08:36Z,
-~2m39s later — in the same ~2-3 min band as #412. Sourcery was simultaneously
-rate-limited on this same PR (`COMMENTED` review, budget exhausted) — the two bots'
-statuses are independent and must both be checked and both narrated; one being silent
-or unavailable says nothing about the other. Reported to the owner as: "Sourcery:
-rate-limited, skipped. Codex: reviewed, clean (silent `+1`)." — **that paired framing
-(what each of Sourcery and Codex did, even when one did nothing) is the expected
-standing format for narrating PR review status, not just for Codex in isolation.**
+~2m39s later — in the same ~2-3 min band as #412. Report it to the
+owner explicitly, e.g. "Codex: reviewed, clean (silent `+1`)."

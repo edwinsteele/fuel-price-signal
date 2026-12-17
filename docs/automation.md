@@ -42,7 +42,7 @@ Worker resumes an open PR or picks up the next issue
 Worker opens or updates the PR and requests review
         │
         ▼
-Independent local and Claude reviews pass on the current head,
+Independent local and Codex reviews pass on the current head,
 checks pass, and no human review thread remains open
         │
         ▼

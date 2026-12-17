@@ -299,8 +299,8 @@ These bind whichever agent is acting in this repo, not just Claude. The full set
   yourself and report each reviewer's status, clean passes included — see § Code review below
   and [docs/CONVENTIONS.md § PR feedback loop](docs/CONVENTIONS.md#pr-feedback-loop).
 - **Follow the standing merge policy** in interactive and unattended runs. Squash-merge the
-  reviewed head when the independent local reviewer and external Claude reviewer are clean on
-  that head, no human review thread is open, and checks pass. Honor an explicit request to
+  reviewed head when the independent local review and the other lab's GitHub review (§ Code
+  review) are clean on that head, no human review thread is open, and checks pass. Honor an explicit request to
   stop at an open PR. Hand over for human findings, exhausted fix rounds, or an unavailable
   required external verdict. The issue's routing label does not govern merge authority.
 - **Docs go straight to `main` — no PR.** Markdown-only changes (`AGENTS.md`, `CLAUDE.md`,
@@ -367,8 +367,10 @@ See [docs/automation.md](docs/automation.md) for the full state machine and oper
 
 ## Code review
 
-PRs here are reviewed by ChatGPT Codex (on request — one `@codex review` comment per pushed
-head; auto-review is off) and Sourcery. **For the agent checking a PR's status:** Codex's
+Every PR needs an independent local review plus a GitHub review by the other lab's model:
+Claude Code requests `@codex review`, and Codex requests `@claude review`. Post one request per
+pushed head; nothing reviews unasked. Sourcery is no longer used, so ignore anything it posts.
+**For the agent checking a PR's status:** Codex's
 findings are *inline* review comments (`gh api repos/{owner}/{repo}/pulls/<N>/comments`) that
 `gh pr view` does not show, and a clean pass can be nothing but a 👍 on
 `issues/<N>/reactions` — check its `created_at` against HEAD's push time. Claude Code sessions
@@ -419,8 +421,8 @@ of these two checks:
 
 **How to report:**
 
-- **P0 and P1 only, at most five findings, most severe first.** This repo already runs Sourcery
-  and CodeRabbit; a third source of nits is worse than none.
+- **P0 and P1 only, at most five findings, most severe first.** Every PR also gets a
+  local review; a second source of nits is worse than none.
 - **If you are not confident it is a real defect, do not file it.** A false positive costs more
   here than a missed nit.
 - **State the safe path**, not only the objection.

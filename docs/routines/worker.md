@@ -84,7 +84,7 @@ syntax, expanded from the checkout's git remote — write it literally.
 - **PR review/CI snapshot for PR `<N>`** (replaces `gh pr view N --json comments,reviews,mergeable,statusCheckRollup`):
   ```bash
   gh api repos/{owner}/{repo}/pulls/<N> --jq '{mergeable, mergeable_state, sha: .head.sha}'
-  gh api repos/{owner}/{repo}/pulls/<N>/reviews --paginate                    # → reviews[] (review bodies — boilerplate for Codex, findings for Sourcery)
+  gh api repos/{owner}/{repo}/pulls/<N>/reviews --paginate                    # → reviews[] (review bodies — boilerplate for Codex)
   gh api repos/{owner}/{repo}/pulls/<N>/comments --paginate                   # → inline findings (Codex's ARE HERE, not in reviews[].body)
   gh api repos/{owner}/{repo}/issues/<N>/comments --paginate                  # → comments[] (PR conversation; Codex's clean-pass text lands here)
   gh api repos/{owner}/{repo}/issues/<N>/reactions --paginate                 # → a silent Codex clean pass can be JUST a chatgpt-codex-connector[bot] 👍 here, nothing else
@@ -199,8 +199,7 @@ syntax, expanded from the checkout's git remote — write it literally.
    calls, not just `reviews[].body`, are what actually surface Codex's findings or clean pass; see
    [docs/memory/codex-pr-review-integration.md](../memory/codex-pr-review-integration.md). If
    there is no other useful work, run `sleep 270` then check. (`ScheduleWakeup` is only available
-   in `/loop` mode — do not attempt it here.) Act on any actionable comments found. If Sourcery is
-   rate-limited or absent, skip and move on — do not reschedule. **Codex auto-review is OFF** (owner,
+   in `/loop` mode — do not attempt it here.) Act on any actionable comments found. **Codex auto-review is OFF** (owner,
    2026-09-29): it reviews only when asked, so right after opening the PR — and after each later push —
    post one `@codex review` (`gh api repos/{owner}/{repo}/issues/<N>/comments -f 'body=@codex review'`),
    once per head, never re-posted for a head it has already been asked about. If it has produced no
@@ -208,8 +207,8 @@ syntax, expanded from the checkout's git remote — write it literally.
    no actionable comments remain.
 
 5. Follow the [standing merge policy](../../AGENTS.md#agent-workflow-conventions) for both
-   labels. Get an independent local review and request external Claude review with
-   `@claude review` for the current head and read the verdict in the PR conversation
+   labels. The worker is Claude, so the reviews it needs are an independent local review and
+   the Codex review requested in step 4, both on the current head. Read Codex's verdict
    via the snapshot helper. Recheck both reviews after a push. When both are
    clean, checks pass, and no human review thread is open, squash-merge using
    `gh api --method PUT 'repos/{owner}/{repo}/pulls/<N>/merge' -f merge_method=squash -f 'sha=<reviewed-sha>'`.
