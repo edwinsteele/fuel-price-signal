@@ -33,7 +33,7 @@ Three lines, nothing else: who you are, where the repo is, where the rules live.
 
 - **Remote Routine** (`trig_01Mhkd4YLBpuGLhcXLMHaZVQ`): needs to be updated via the Routines UI (or `update_trigger`) with `prompt` set to the shim above. **Not done as part of this change** — the trigger was created via the Routines UI directly (`created_via: "http_api"`), and `update_trigger` only permits an agent session to modify a trigger it created itself via `create_trigger`. This is an owner action.
 - **Local scheduled task** (`~/.claude/scheduled-tasks/fuel-price-signal-worker/SKILL.md` on the owner's Mac): not reachable from a repo PR or a cloud session — needs the owner to delete it (it's currently orphaned/non-firing) or replace its body with the shim above.
-- **Done.** Both owner actions above were already complete by the time of the first fire (2026-09-08). That fire found a real blocker — the Routine's environment token only serves a pinned set of PR-review GraphQL operations, and every `gh issue/pr list/view --json`/`gh issue/pr edit` call the pickup rules used resolves through GraphQL, so they all 403'd — fixed by rewriting CLAUDE.md's pickup rules to use `gh api` (REST) instead (PR #401). A second live fire the same day confirmed the rewrite works against the real restricted token: claimed issue #367, opened PR #402 via REST, checked for reviews via REST, and the PR merged clean. This closes phase 7 of [#398](https://github.com/edwinsteele/fuel-price-signal/issues/398). One residual gap found on that run, fixed in [#403](https://github.com/edwinsteele/fuel-price-signal/issues/403): rule 0's own liveness check was `gh auth status`, which is GraphQL too and so false-negatives under this token — it now checks `gh api user` instead. See [docs/memory/gh-auth-status-false-negative-restricted-token.md](../memory/gh-auth-status-false-negative-restricted-token.md).
+- **Done.** Both owner actions above were already complete by the time of the first fire (2026-09-08). That fire found a real blocker — the Routine's environment token only serves a pinned set of PR-review GraphQL operations, and every `gh issue/pr list/view --json`/`gh issue/pr edit` call the pickup rules used resolves through GraphQL, so they all 403'd — fixed by rewriting CLAUDE.md's pickup rules to use `gh api` (REST) instead (PR #401). A second live fire the same day confirmed the rewrite works against the real restricted token: claimed issue #367, opened PR #402 via REST, checked for reviews via REST, and the PR merged clean. This closes phase 7 of [#398](https://github.com/edwinsteele/fuel-price-signal/issues/398). One residual gap found on that run, fixed in [#403](https://github.com/edwinsteele/fuel-price-signal/issues/403): rule 0's own liveness check was `gh auth status`, which is GraphQL too and so false-negatives under this token — it now checks `gh api user` instead.
 
 ## Rules
 
@@ -54,8 +54,7 @@ The worker routine's pickup, PR and maintenance rules. A routine reaching this v
 > One residual gap found on that run, **fixed in #403**: rule 0's own liveness check was
 > `gh auth status`, which is GraphQL too — it 403s under this token and reports "invalid"
 > even though the token works fine for everything else. The run treated that correctly as a
-> false negative rather than failing hard; rule 0 below now checks `gh api user` instead. See
-> [docs/memory/gh-auth-status-false-negative-restricted-token.md](../memory/gh-auth-status-false-negative-restricted-token.md).
+> false negative rather than failing hard; rule 0 below now checks `gh api user` instead.
 
 You are a Sonnet worker running as a **Claude Code Routine** (see [docs/automation.md](../automation.md))
 on a **twice-daily** schedule (`0 9,20 * * *` UTC), and you get a fresh checkout each run rather
@@ -132,8 +131,7 @@ syntax, expanded from the checkout's git remote — write it literally.
    even though every REST call the routine actually makes succeeds with it — a false negative
    that would stop every run before it starts. `gh api user` returning a real login is what
    confirms `gh` is usable here. If *that* fails, fail hard and say so; do not proceed as
-   though there were no work. See
-   [docs/memory/gh-auth-status-false-negative-restricted-token.md](../memory/gh-auth-status-false-negative-restricted-token.md).
+   though there were no work.
 1. Verify linked issue closure when completing a merge (step 5 under **For each PR**).
 2. Check for open `claude-authored` PRs that need maintenance. Get all open PR numbers with the
    **list open PRs by label** helper (`<label>` = `claude-authored`), then `jq -r '.[].number'`.
@@ -179,7 +177,7 @@ syntax, expanded from the checkout's git remote — write it literally.
    reflects a mutation on the first read (measured against `gh issue list --label`, GraphQL —
    the REST endpoint used by the helper here hasn't been separately measured; treat it as
    presumptively the same class of read and re-verify if a claim/release race is ever observed).
-   Details and measurements: [docs/memory/gh-issue-list-consistency.md](../memory/gh-issue-list-consistency.md).
+   Measurements: the `ISSUE_LIST_LIMIT` comment in `experiments/pipeline/launch.py`.
 6. Claim it with the **claim/release an issue** helper's claim call. **The assignee is the
    claim** — there is no separate status to set, and none to forget to clear.
 7. Create a branch `worker/<N>-<slug>` for the issue.

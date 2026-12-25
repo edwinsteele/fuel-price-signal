@@ -5,10 +5,13 @@ metadata:
   type: project
 ---
 
-Five LGA trough columns are 100% NaN in the real features frame: days_since_trough_entry_{bayside,botany_bay,hunters_hill,lane_cove,waverley}. They ARE in LOCKED_FEATURE_COLUMNS (part of the 54) — their LGA never produced a confirmed trough event, so this is permanent structure, not a data bug to fix.
+`days_since_trough_entry_{bayside,botany_bay,hunters_hill,lane_cove,waverley}` are in
+`LOCKED_FEATURE_COLUMNS` but entirely NaN in the real features frame, because those LGAs
+never produced a confirmed trough. This is permanent, not a data bug.
 
-Consequence for anything that fits/regresses ACROSS the locked set at once: a complete-case mask (predictors.notna().all(axis=1)) selects ZERO rows and every result returns NaN, silently. This bit experiments/pipeline/redundancy.py's block-R2 check (fps-3jj.15): the screen printed a clean report and measured nothing. Fixed there by usable_predictors(), which drops all-NaN and constant predictors and discloses the drop in the report.
+Anything that fits, regresses or correlates across the whole locked set with a
+complete-case mask (`dropna()`, `notna().all(axis=1)`) selects **zero rows** and reports
+NaN with no error. Drop them first, as `usable_predictors()` in
+`experiments/pipeline/redundancy.py` does, and count 49 usable columns, not 54.
 
-placebo.py meets the same five from the other direction (experiments/INDEX.md 2026-08-22: '5 all-NaN skipped, 49 usable' of 54).
-
-Synthetic test frames will NOT reproduce this — smoke-run against data/features.parquet before opening the PR.
+Synthetic test frames don't reproduce this. Smoke-run against `data/features.parquet`.

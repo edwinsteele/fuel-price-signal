@@ -21,74 +21,25 @@ here. Straight to `main`, no PR.
 Provenance: these were `bd remember` entries until 2026-09-08; see
 [MIGRATION.md](MIGRATION.md) for the full accounting of all 53.
 
-## Before you compare two runs
+## Experiments and the locked feature set
 
-- [baseline-fingerprint-before-comparing-runs](baseline-fingerprint-before-comparing-runs.md) — different fingerprint = not commensurable, whatever the deltas say. Current value: `LOCKED_FEATURE_FINGERPRINT`; a missing fingerprint is itself the signal.
-- [screen-and-arbiter-share-no-population](screen-and-arbiter-share-no-population.md) — the WFCV screen and the realised arbiter share **0.71%** of their rows. Per-fold sign disagreement is expected, not a signal.
-- [aggregate-py-unpaired-seed-median](aggregate-py-unpaired-seed-median.md) — published per-fold deltas are a difference of medians over *paired* seeds. Deliberately unfixed; compute the paired version yourself if you read signs.
-- [tau-is-calibrated-not-raw](tau-is-calibrated-not-raw.md) — τ=0.25 is calibrated, `rowpreds.proba` is raw. Equivalent raw threshold ≈0.11–0.16; comparing them is a category error worth ~0.10 of probability.
-- [decision-flip-substrate-is-fills-not-rowpreds](decision-flip-substrate-is-fills-not-rowpreds.md) — rowpreds comes from a *different model* than the arbiter. Diff `fills.parquet`.
-
-## The locked feature set
-
-- [graduating-a-column-is-two-edits](graduating-a-column-is-two-edits.md) — append to `LOCKED_FEATURE_COLUMNS` **and** delete from `NON_MODEL_COLUMNS`. Order is part of the contract; the contract test skips in CI.
 - [five-all-nan-lga-trough-columns](five-all-nan-lga-trough-columns.md) — five locked columns are permanently 100% NaN, so a complete-case mask over the locked set selects **zero rows**, silently.
-- [decide-feature-parity-gap](decide-feature-parity-gap.md) — `backtest.py`'s `decide()` recomputes features independently of `features.py`. A new feature family needs wiring in both or the realised backtest aborts.
-- [model-artifact-paths-overwritten-per-lock](model-artifact-paths-overwritten-per-lock.md) — the joblib paths are overwritten by every lock; identify what's on disk by `feature_columns`, never by filename.
+- [aggregate-py-unpaired-seed-median](aggregate-py-unpaired-seed-median.md) — published per-fold screen deltas are a difference of medians over *paired* seeds, and can have the wrong sign. Deliberately unfixed; compute the paired version yourself if you read signs.
+- [run-outputs-live-where-the-run-ran](run-outputs-live-where-the-run-ran.md) — run inputs, outputs and logs are gitignored: a worktree has none, or an older session's copy under the same path. Read the primary's by absolute path, edit only in the worktree.
 
-## Cadence, tau and the tank
+## The signal and the workbench
 
-- [brim-bridge-threshold-unvalidated](brim-bridge-threshold-unvalidated.md) — `FALLING_CENTS_PER_DAY = -0.5` was reasoned, not measured, and lands on the **median** of the drift distribution (p50 = -0.47), splitting days 49/51. Least stable cut available.
-- [tau-selector-is-cadence-blind](tau-selector-is-cadence-blind.md) — the selector never sees the tank, so an unmoved τ after a cadence re-lock proves nothing. Harmless by measurement, not by construction.
-- [pbuy-is-station-relative](pbuy-is-station-relative.md) — `P(BUY)` is measured against each station's **own** trailing percentile, so it cannot rank stations. Sorting by it points at the dearest pump.
-- [signal-payload-day-stable-boundary](signal-payload-day-stable-boundary.md) — `SignalPayload` fields are fixed by snapshot inputs, including model artifact and cutoff; a field derived from `now`, even transitively, is unsafe to cache overnight.
-- [check-freeze-cadence-lives-in-batch-freeze](check-freeze-cadence-lives-in-batch-freeze.md) — the guard moved from `noise_floor.py` to `batch_freeze.py` (#382) so `runner.py` could call it too, without a circular import.
-- [elif-chain-hides-independent-facts](elif-chain-hides-independent-facts.md) — `render_text`'s route headline chained two independent facts as `elif`; whichever was checked first (`on_route_unpriced`, true almost every live day) permanently shadowed the other (the off-route pointer). Check independent facts independently and compose the output.
-- [signal-cache-format-versioning](signal-cache-format-versioning.md) — `api_v1.py` reads cache versions 1 and 2. When bumping the format for an incompatible change, review which older versions the decoder accepts.
-
-## Pipeline layout and plumbing
-
-- [wfcv-fold-streaming-not-bottleneck](wfcv-fold-streaming-not-bottleneck.md) — streaming all 14 WFCV folds is output-exact but saves only 0.84 s of non-fit work and does not reduce stable full-run peak RSS; LightGBM fitting dominates.
-- [batch-dir-vs-candidates-dir](batch-dir-vs-candidates-dir.md) — `experiments/batches/<b>/` vs `experiments/candidates/<b>/` are different dirs with near-identical names; the wrong one yields a plausible-but-false "never written" reason.
-- [experiments-pipeline-import-cycle](experiments-pipeline-import-cycle.md) — `dossier_tables → runner → batch_freeze` is load-bearing; import `noise_floor` inside function bodies, never at module level.
-- [candidate-output-align-by-index-label](candidate-output-align-by-index-label.md) — align by index label; a positional `.to_numpy()` pairs rows with the wrong station and the run still passes validation.
-- [daily-prices-coverage-not-feature-row-availability](daily-prices-coverage-not-feature-row-availability.md) — high `daily_prices` coverage in a window does not imply the ML feature pipeline emits any row there. Check `describe_universe`'s `worst_window_label_fraction` too.
-- [date-bound-not-enough-for-broad-universe-oom](date-bound-not-enough-for-broad-universe-oom.md) — bounding a per-station query by date range doesn't stop a broad (100s-station) universe from concatenating every station's rows into one resident frame. Check both axes.
-- [inspect-workbench-cycle-state-frozen-at-startup](inspect-workbench-cycle-state-frozen-at-startup.md) — `inspect.py`'s `cd`/`cycle_state`/`peak_data`/`summary`/`boundaries` are built once in `main()`, never per request; freshness depends on a deployment-side restart, not on any query in this repo.
-- [inspect-workbench-shared-sqlite-connection-serializes-routes](inspect-workbench-shared-sqlite-connection-serializes-routes.md) — workbench routes share one serialized sqlite3 connection; `/api/v1` cache GETs and device writes use separate request connections (#435, #439).
-
-## Numerical and test traps
-
-- [np-std-float-degeneracy](np-std-float-degeneracy.md) — `np.std` of identical floats is 1.78e-18, not 0.0. A `std > 0` guard reads a degenerate band as a confident **reject**. Pair with `np.ptp`. The artefact is length-dependent (n=20 yes, n=50 no), so a test at the wrong n is vacuous.
-- [float-reformulation-not-strictly-more-accurate](float-reformulation-not-strictly-more-accurate.md) — a "more exact" path trades rounding failure modes rather than removing them. Check against exact rational arithmetic before claiming equivalence.
-- [default-flip-breaks-contrast-tests](default-flip-breaks-contrast-tests.md) — flipping a default silently disarms every test that used the new value as its contrast arm. Five of six kept passing while comparing a value to itself.
-- [noise-floor-fixture-needs-n-placebo-columns](noise-floor-fixture-needs-n-placebo-columns.md) — a 2+ column fixture without `n_placebo_columns` trips the arity refusal branch instead of what the test meant to exercise.
-- [backfill-perf-work-needs-synthetic-benchmark](backfill-perf-work-needs-synthetic-benchmark.md) — the ~500MB profiling DB is gitignored: in the primary checkout's root, absent from worktrees; write a synthetic parity + direction check and cite the experiment for the production-scale number.
-- [sydney-offset-timestamps-dont-sort-as-strings](sydney-offset-timestamps-dont-sort-as-strings.md) — `…+10:00`/`…+11:00` ISO strings mis-order across the April fall-back hour (and against `Z` times always); compare in SQL with `julianday()`, which applies the offset.
-
-## Writing claims that nothing executes
-
-- [prose-justifications-fail-silently](prose-justifications-fail-silently.md) — "X is this way BECAUSE Y" is the claim nothing tests. Ask what would fail if Y were false; if nothing, delete the sentence or attach the measurement.
-- [test-discrimination-claims-need-mutation](test-discrimination-claims-need-mutation.md) — "this test catches X" needs the mutation *run*, and needs you to read the line that answers the question. `tail -n` truncates exactly the count you were asking for.
+- [brim-bridge-threshold-unvalidated](brim-bridge-threshold-unvalidated.md) — `FALLING_CENTS_PER_DAY = -0.5` was reasoned, not measured, and lands on the **median** of the drift distribution, the least stable cut available. Don't re-tune it by eye.
+- [inspect-workbench-shared-sqlite-connection-serializes-routes](inspect-workbench-shared-sqlite-connection-serializes-routes.md) — workbench pages share one serialized sqlite3 connection; every API route needs its own per-request connection.
 
 ## api-contract.md / iOS client wire format
 
-- [api-contract-generated-at-not-an-identity](api-contract-generated-at-not-an-identity.md) — the iOS client's date decoding (pinned to `.iso8601` = `.withInternetDateTime`) rejects fractional seconds; don't add sub-second precision to `generated_at` to close the same-second cache-write race.
-- [api-contract-byte-identical-copy-wording-trap](api-contract-byte-identical-copy-wording-trap.md) — `fuel-price-signal-app` vendors this doc byte-for-byte; "this repo"/"here"/"this copy" phrasing is true in at most one of the two homes.
-- [api-contract-golden-tests-prove-serialization-not-evaluation](api-contract-golden-tests-prove-serialization-not-evaluation.md) — `test_api_v1` asserts the serializer emits the contract's examples exactly, but from hand-set inputs; the rule-signal description strings are not checked against `signal.py`.
+- [api-contract-generated-at-not-an-identity](api-contract-generated-at-not-an-identity.md) — the iOS client rejects fractional seconds, so adding sub-second precision to `generated_at` fails every decode.
+- [api-contract-byte-identical-copy-wording-trap](api-contract-byte-identical-copy-wording-trap.md) — the app vendors this doc byte-for-byte, so "this repo"/"here"/"this copy" is false in one of the two homes. Name repos.
 
-## Environment and tooling traps
+## Tests, reviews and tooling
 
-- [zsh-equals-word-aborts-command-list](zsh-equals-word-aborts-command-list.md) — the agent shell is zsh; `echo ===` fails with `== not found` and silently skips every later command on the line. Quote separators; `${pipestatus[1]}` not `${PIPESTATUS[0]}`.
-- [venv-corruption-concurrent-uv](venv-corruption-concurrent-uv.md) — `ModuleNotFoundError` for a locked package (e.g. `six`) means two concurrent `uv run`s half-synced `.venv`. Only fix: `rm -rf .venv && uv sync`. Run pipeline stages sequentially.
-- [worktree-missing-gitignored-batch-data](worktree-missing-gitignored-batch-data.md) — gitignored batch/candidate artifacts don't exist in a fresh worktree; copy them in first or the run dies with `FileNotFoundError`.
-- [run-outputs-live-where-the-run-ran](run-outputs-live-where-the-run-ran.md) — read the primary's run outputs by absolute path, edit only in the worktree; a gitignored `*.log` can be a different session's copy.
-- [webfetch-403-data-nsw-gov-au](webfetch-403-data-nsw-gov-au.md) — WebFetch gets 403 on `data.nsw.gov.au`; `requests` gets a clean 200. Use `history.py`'s discovery or the Browser tool.
-- [1password-ssh-push](1password-ssh-push.md) — `Permission denied (publickey)` means the 1Password SSH agent is down. **Never** `ssh-add`; the owner has ruled that out.
-- [https-push-when-1password-agent-down](https-push-when-1password-agent-down.md) — the HTTPS fallback works, but silently leaves `origin/main` stale, which is how a worktree branched off an old commit.
-- [codex-pr-review-integration](codex-pr-review-integration.md) — findings are INLINE comments (`pulls/N/comments`), not review bodies; `gh pr view` shows an empty-looking review. Codex auto-review is OFF (2026-09-29): request with one `@codex review` per pushed head.
-- [gh-issue-list-consistency](gh-issue-list-consistency.md) — `gh issue list --search`/`--assignee` are search-index backed and lag a mutation 2–4s; plain `--label` does not. Every form lags *creation* ~7s.
-- [gh-auth-status-false-negative-restricted-token](gh-auth-status-false-negative-restricted-token.md) — `gh auth status` reports the worker Routine's restricted token as invalid (it isn't — that check is GraphQL too). Verify with `gh api user` instead.
-- [github-closes-keyword-substring-match](github-closes-keyword-substring-match.md) — `Closes #N` closes the issue even inside a sentence saying it's deliberately *not* a closing reference. Never put the keyword directly before a `#N` you don't mean to close.
-- [auto-merge-workflow-does-not-fire-closes-keyword](auto-merge-workflow-does-not-fire-closes-keyword.md) — the mirror image: a PR merged by `auto-merge.yml` (GITHUB_TOKEN) does NOT close its `Closes #N` issue. This affected the former worker `chore` path. A registered `closingIssuesReferences` link isn't closure — check the issue's `state`.
-- [pr-labels-not-inherited-from-issue](pr-labels-not-inherited-from-issue.md) — `gh pr create` doesn't copy the issue's labels; a `design` PR opened without `--label design` makes `signal-regression.yml`'s `signal-diff` job silently `skipped`, invisible unless you check every `check_runs[].conclusion`.
+- [test-discrimination-claims-need-mutation](test-discrimination-claims-need-mutation.md) — "this test catches X" needs the mutation *run*, with `__pycache__` cleared around it or pytest may run stale bytecode.
+- [codex-pr-review-integration](codex-pr-review-integration.md) — findings are INLINE comments (`pulls/N/comments`) and a clean pass can be a bare 👍; `gh pr view` shows neither. Auto-review is off: request with one `@codex review` per pushed head.
+- [pr-labels-not-inherited-from-issue](pr-labels-not-inherited-from-issue.md) — a PR for a `design` issue opened without `--label design` silently skips `signal-regression.yml`'s `signal-diff` job.
+- [venv-corruption-concurrent-uv](venv-corruption-concurrent-uv.md) — `ModuleNotFoundError` for a locked package means two concurrent `uv run`s half-synced `.venv`. Only fix: `rm -rf .venv && uv sync`. Run pipeline stages sequentially.

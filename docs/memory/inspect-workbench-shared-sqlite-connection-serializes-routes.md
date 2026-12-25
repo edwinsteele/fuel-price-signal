@@ -1,23 +1,16 @@
 ---
 name: inspect-workbench-shared-sqlite-connection-serializes-routes
-description: Workbench pages still share inspect.py's connection, so long SQLite steps serialize those routes; /api/v1 cache GETs and device writes use short-lived request connections instead.
+description: Workbench pages share inspect.py's one connection, so a long query serializes them; an API route that writes or needs isolation must open its own connection.
 metadata:
   type: project
 ---
 
-`fuel_signal/inspect.py` `main()` opens one connection with
-`sqlite3.connect(..., check_same_thread=False)` for the workbench routes. Python's
-`sqlite3.threadsafety == 3` (serialized), so SQLite holds that connection's mutex
-for each `sqlite3_step`. Aggregate or sort queries do their work in the first
-step, so a cold-disk page query on viking (minutes, right after a fill) can hold
-the mutex for the whole computation and queue other workbench routes using that
-same connection.
+`fuel_signal/inspect.py` `main()` opens one `check_same_thread=False` connection for every
+workbench page. SQLite holds that connection's mutex for each step, and an aggregate or
+sort does all its work in the first step. So one cold-disk page query on viking (minutes,
+right after a fill) queues every other route on that connection, and a write's transaction
+on it would interleave with other requests' work.
 
-The `/api/v1` cache reads no longer use this shared connection (#439). Each GET
-opens `db.open_request_connection` for its cache read and closes it afterward;
-`POST /api/v1/devices` follows the same per-request pattern. Separate WAL
-connections let these API requests proceed while a workbench query holds the
-workbench connection. Keep the shared connection for workbench pages, and use
-per-request connections for any future API route that writes or needs isolation.
-
-Related: [[inspect-workbench-cycle-state-frozen-at-startup]].
+The `/api/v1` routes therefore use `db.open_request_connection`, one short-lived connection
+per request (#435, #439). Do the same for any new API route; keep the shared connection for
+workbench pages only.

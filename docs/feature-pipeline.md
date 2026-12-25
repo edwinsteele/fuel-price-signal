@@ -103,7 +103,7 @@ the judgement session can crash and resume without losing the facts.
   that, and both were invisible in the run artifacts that recorded them until fingerprinted.
 - **Fingerprint everything.** `baseline_fingerprint()` / `LOCKED_FEATURE_FINGERPRINT` stamp a
   run's baseline identity into its meta so two runs' comparability is a mechanical `==` check,
-  not an eyeball one ([docs/memory/baseline-fingerprint-before-comparing-runs.md](memory/baseline-fingerprint-before-comparing-runs.md)).
+  not an eyeball one ([CONVENTIONS.md § The baseline feature set is declared](CONVENTIONS.md#the-baseline-feature-set-is-declared-never-discovered)).
 - **Outcome-status taxonomy** (`experiments/pipeline/runner.py`): `graded` /
   `disqualified` / `aborted_candidate` are TERMINAL — the candidate got a fair hearing.
   `aborted_pipeline` / `aborted_environment` are RETRYABLE — it didn't, and the claim goes

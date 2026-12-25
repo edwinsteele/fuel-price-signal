@@ -342,7 +342,7 @@ Work items live in **GitHub Issues**, driven from the `gh` CLI. The live backlog
   first — see [§ Filing and finding issues](#filing-and-finding-issues).
 - **`--label` and `--search` do not have the same consistency**, and automation that mutates
   an issue then re-reads a list must use the plain `--label` listing and filter client-side.
-  See [docs/memory/gh-issue-list-consistency.md](memory/gh-issue-list-consistency.md).
+  Measurements: the `ISSUE_LIST_LIMIT` comment in `experiments/pipeline/launch.py`.
 - **Decision pointer convention:** when a closed `design` issue represents a settled decision
   (an approach tried and accepted or rejected), file a thin pointer issue — title + one-line
   takeaway + a link to the doc section carrying the actual argument (e.g. "see ML_SIGNAL.md
