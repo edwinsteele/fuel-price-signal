@@ -20,65 +20,55 @@ from fuel_signal.signal import (
     CombinedVerdict,
     SignalEvaluation,
     SignalPayload,
-    SignalRecommendation,
     StationView,
+    evaluate_all_signals,
 )
 from tests.contract_examples import contract_example
 
-_CONTRACT_EVALUATIONS = [
-    SignalEvaluation(
-        "AverageCycleTimeSignal",
-        SignalRecommendation.BUY,
-        "cycle ending soon (86% through cycle; day 40 / 46.3)",
-    ),
-    SignalEvaluation(
-        "AverageGradientAfterPeakSignal",
-        SignalRecommendation.NEUTRAL,
-        "price has not flatlined (last 3 gradients: [-0.9, -0.8, -0.7])",
-    ),
-    SignalEvaluation(
-        "AverageNearPreviousMinMaxSignal",
-        SignalRecommendation.WAIT,
-        "price in middle of last cycle (current 178.4c; last cycle min 155.3c, max 201.7c)",
-    ),
-    SignalEvaluation(
-        "FavouriteServiceStationPriceGradientSignal",
-        SignalRecommendation.NEUTRAL,
-        "no preferred stations raising sharply (big raisers: none; non-raisers: "
-        "BP Springwood @ -0.8, 7-Eleven Penrith South @ -0.6)",
-    ),
-]
+_CONTRACT_AS_OF = "2026-09-11"
+_CONTRACT_AVG_PRICE = 178.4
 
 
-def _make_payload(
-    *,
-    as_of_date: str = "2026-09-11",
-    preferred_stations: dict[int, str],
-    station_prices: dict[int, float | None],
-    station_probs: dict[int, float] | None = None,
-    avg_current_price: float = 178.4,
-    drift: float | None = -0.8,
-    last_real_price_date: str | None = "2026-09-11",
-    rule_verdict: CombinedVerdict | None = None,
-    evaluations: list[SignalEvaluation] | None = None,
-    days_since_last_peak: int = 40,
-    mean_cycle_length: float = 46.33,
-    model_cutoff: float | None = None,
-) -> SignalPayload:
-    state = CycleState(
+def _contract_state(as_of_date: str = _CONTRACT_AS_OF) -> CycleState:
+    """The one cycle state behind both the payload and its evaluations."""
+    return CycleState(
         as_of_date=as_of_date,
-        days_since_last_peak=days_since_last_peak,
-        mean_cycle_length=mean_cycle_length,
-        pct_through_cycle=days_since_last_peak / mean_cycle_length,
+        days_since_last_peak=40,
+        mean_cycle_length=46.33,
+        pct_through_cycle=40 / 46.33,
         last_cycle_min=155.3,
         last_cycle_max=201.7,
         last_3_gradients=[-0.9, -0.8, -0.7],
         peak_count=5,
     )
+
+
+# Derived through the production signal code, not written out, so a change to
+# any description template fails the worked-example test below.
+_CONTRACT_EVALUATIONS = evaluate_all_signals(
+    _contract_state(),
+    avg_current_price=_CONTRACT_AVG_PRICE,
+    station_latest_gradients={"BP Springwood": -0.8, "7-Eleven Penrith South": -0.6},
+)
+
+
+def _make_payload(
+    *,
+    as_of_date: str = _CONTRACT_AS_OF,
+    preferred_stations: dict[int, str],
+    station_prices: dict[int, float | None],
+    station_probs: dict[int, float] | None = None,
+    avg_current_price: float = _CONTRACT_AVG_PRICE,
+    drift: float | None = -0.8,
+    last_real_price_date: str | None = "2026-09-11",
+    rule_verdict: CombinedVerdict | None = None,
+    evaluations: list[SignalEvaluation] | None = None,
+    model_cutoff: float | None = None,
+) -> SignalPayload:
     return SignalPayload(
         as_of_date=as_of_date,
         preferred_stations=preferred_stations,
-        state=state,
+        state=_contract_state(as_of_date),
         avg_current_price=avg_current_price,
         drift=drift,
         station_prices=station_prices,
@@ -336,6 +326,31 @@ def test_decode_cache_entry_rejects_a_future_version():
     payload = _contract_payload()
     blob = api_v1.encode_cache_entry(payload, gap_start=None, gap_end=None)
     blob["version"] = api_v1._CACHE_FORMAT_VERSION + 1
+    with pytest.raises(ValueError, match="unsupported signal_cache format version"):
+        api_v1.decode_cache_entry(blob)
+
+
+def test_decode_cache_entry_accepts_only_its_listed_versions_after_a_bump(monkeypatch):
+    """Bumping `_CACHE_FORMAT_VERSION` alone must not widen or shift what decodes:
+    3 stays unsupported until it is listed, and 2 stays readable. Catches a check
+    written as `(1, 2, _CACHE_FORMAT_VERSION)` or `(1, _CACHE_FORMAT_VERSION)`."""
+    payload = _contract_payload()
+    blob = api_v1.encode_cache_entry(payload, gap_start=None, gap_end=None)
+    monkeypatch.setattr(api_v1, "_CACHE_FORMAT_VERSION", 3)
+
+    blob["version"] = 3
+    with pytest.raises(ValueError, match="unsupported signal_cache format version"):
+        api_v1.decode_cache_entry(blob)
+
+    blob["version"] = 2
+    decoded_payload, _, _ = api_v1.decode_cache_entry(blob)
+    assert decoded_payload == payload
+
+
+def test_decode_cache_entry_rejects_an_unhashable_version_as_unsupported():
+    payload = _contract_payload()
+    blob = api_v1.encode_cache_entry(payload, gap_start=None, gap_end=None)
+    blob["version"] = [2]
     with pytest.raises(ValueError, match="unsupported signal_cache format version"):
         api_v1.decode_cache_entry(blob)
 

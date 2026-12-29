@@ -23,8 +23,6 @@ Provenance: these were `bd remember` entries until 2026-09-08; see
 
 ## Experiments and the locked feature set
 
-- [five-all-nan-lga-trough-columns](five-all-nan-lga-trough-columns.md) — five locked columns are permanently 100% NaN, so a complete-case mask over the locked set selects **zero rows**, silently.
-- [aggregate-py-unpaired-seed-median](aggregate-py-unpaired-seed-median.md) — published per-fold screen deltas are a difference of medians over *paired* seeds, and can have the wrong sign. Deliberately unfixed; compute the paired version yourself if you read signs.
 - [run-outputs-live-where-the-run-ran](run-outputs-live-where-the-run-ran.md) — run inputs, outputs and logs are gitignored: a worktree has none, or an older session's copy under the same path. Read the primary's by absolute path, edit only in the worktree.
 
 ## The signal and the workbench

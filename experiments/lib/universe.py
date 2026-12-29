@@ -58,8 +58,9 @@ anything reading `daily_prices` — including `fuel_signal.labels`'s calendar-ga
 the mechanism `compute_features` / `assemble_feature_rows` build on. What the mask DOES
 see is a gap that remains MISSING from `daily_prices` after filling (longer than
 `MAX_GAP_FILL_DAYS`, or past `fill.py`'s trail-fill horizon) — around one of those it
-strips `lookback_days` (90) days before, and `horizon_days` (7) days after, far wider
-than the hole itself. Measured on batch1's frozen artifacts: both Blue Mountains
+strips `horizon_days` (7) days before, and `lookback_days` (90) days after, far wider
+than the hole itself (a row needs 90 real days behind it and 7 ahead, so the 7 days
+before the hole lose their forward window and the 90 after it lose their lookback). Measured on batch1's frozen artifacts: both Blue Mountains
 stations sit at 0.96 `daily_prices` coverage in fold 1 — a station-window that DOES
 still carry an unfilled gap — and have ZERO feature rows there; station 414 is at 1.00
 coverage in fold 8 with only 8. A coverage gate, however strict, cannot see this — the
