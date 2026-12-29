@@ -134,6 +134,15 @@ _TROUGH_PREFIX = "days_since_trough_entry_"
 # Ground truth is data/models/lgbm_calibrated.joblib's "feature_columns", which
 # this list must equal element-for-element. tests/test_feature_contract.py
 # asserts exactly that whenever the (gitignored) artifact is present.
+#
+# Five of these are ALWAYS all-NaN in the real frame:
+# days_since_trough_entry_{bayside,botany_bay,hunters_hill,lane_cove,waverley}.
+# Those LGAs never produced a confirmed trough, and that is permanent, not a data
+# bug. So a complete-case mask over the whole locked set (`dropna()`,
+# `notna().all(axis=1)`) selects ZERO rows, and a fit or correlation over it returns
+# NaN without raising. Drop them first, as `usable_predictors()` in
+# experiments/pipeline/redundancy.py does: 49 usable columns, not 54. Synthetic test
+# frames don't reproduce this; smoke-run against the real features frame.
 LOCKED_FEATURE_COLUMNS: list[str] = (
     FEATURE_COLUMNS + LGA_FEATURE_COLUMNS + NETWORK_FEATURE_COLUMNS
 )

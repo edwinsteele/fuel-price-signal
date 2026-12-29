@@ -43,6 +43,13 @@ def aggregate_with_deltas(
     fold_run = fold_run.merge(base, on="fold")
     for c in cohort_ll_map.values():
         fold_run[f"delta_{c}_mean"] = fold_run[f"{c}_mean"] - fold_run[f"{c}_mean_base"]
+        # A difference of medians over *paired* seeds, not the median of the paired
+        # per-seed differences, so it can disagree with the paired value on a fold's
+        # sign (batch1 tgp_cycle_displacement fold 2: +0.0036 paired, -0.0090 here).
+        # Deliberately unfixed (fps-2kc): the per-fold screen delta barely predicts the
+        # arbiter, and changing it would move every graded candidate's published
+        # columns. To read per-fold signs, use `per_fold_delta_ll(paired=True)` in
+        # experiments/2026-08-31_tau_distance_of_logloss_gain/run.py.
         fold_run[f"delta_{c}_median"] = fold_run[f"{c}_median"] - fold_run[f"{c}_median_base"]
 
     return fold_run

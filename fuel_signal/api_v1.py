@@ -27,6 +27,13 @@ from fuel_signal.config import STATION_ROUTE_DAYS
 # in a way an older/newer reader can't tolerate. See `decode_cache_entry`.
 _CACHE_FORMAT_VERSION = 2
 
+# The versions `decode_cache_entry` will read. Deliberately NOT derived from
+# `_CACHE_FORMAT_VERSION`: a bump must add the new version here AND decide
+# whether each older one stays readable. 1 stays because v1 rows (no
+# `model_cutoff`) still decode, so a stale row serves until the nightly regen
+# rather than turning into a 503.
+_ACCEPTED_CACHE_FORMAT_VERSIONS = frozenset({1, 2})
+
 
 def _checked_probability(value: object, field: str) -> float:
     if (isinstance(value, bool) or not isinstance(value, (int, float))
@@ -151,8 +158,13 @@ def decode_cache_entry(data: dict) -> tuple[signal.SignalPayload, str | None, st
     reading it. Callers (the /api/v1 blueprint) must catch these and degrade to
     the documented 503 "not_generated", not let them surface as a bare 500.
     """
-    if data.get("version") not in (1, _CACHE_FORMAT_VERSION):
-        raise ValueError(f"unsupported signal_cache format version: {data.get('version')!r}")
+    version = data.get("version")
+    try:
+        accepted = version in _ACCEPTED_CACHE_FORMAT_VERSIONS
+    except TypeError:  # unhashable, e.g. a JSON list: unsupported, not a different error
+        accepted = False
+    if not accepted:
+        raise ValueError(f"unsupported signal_cache format version: {version!r}")
     return (
         _decode_signal_payload(data["payload"]),
         data.get("gap_start"),
